@@ -4,9 +4,9 @@ import .internal.lzma;
 import .internal.digest_crc;
 import .internal.digest_sha2;
 struct Block { stream: i64, start: i64, unpadded: i64, first: i64, after: i64, check: i64, window: i64 }
-fn xz_diagnostic(rc: i64) -> const u8[:] { if rc == 0 { return "ok"; } if rc == 1 { return "invalid stream header"; } if rc == 2 { return "output limit"; } if rc == 3 { return "invalid LZMA2"; } if rc == 4 { return "checksum mismatch"; } if rc == 5 { return "invalid block header or padding"; } if rc == 6 { return "size mismatch"; } if rc == 7 { return "invalid index or footer"; } if rc == 8 { return "unsupported filter or check"; } if rc == 9 { return "unsafe path"; } return "block limit"; }
-fn little(s: const u8[:], p: i64) -> i64 { var v = 0; for i in 4 { v |= (s[p + i] as i64) << (8 * i); } return v; }
-fn crc(s: const u8[:], first: i64, stop: i64) -> bool { return little(s, stop) == digest_crc::checksum(s[first..stop]); }
+inline fn xz_diagnostic(rc: i64) -> const u8[:] { if rc == 0 { return "ok"; } if rc == 1 { return "invalid stream header"; } if rc == 2 { return "output limit"; } if rc == 3 { return "invalid LZMA2"; } if rc == 4 { return "checksum mismatch"; } if rc == 5 { return "invalid block header or padding"; } if rc == 6 { return "size mismatch"; } if rc == 7 { return "invalid index or footer"; } if rc == 8 { return "unsupported filter or check"; } if rc == 9 { return "unsafe path"; } return "block limit"; }
+inline fn little(s: const u8[:], p: i64) -> i64 { var v = 0; for i in 4 { v |= (s[p + i] as i64) << (8 * i); } return v; }
+inline fn crc(s: const u8[:], first: i64, stop: i64) -> bool { return little(s, stop) == digest_crc::checksum(s[first..stop]); }
 fn check_data(s: const u8[:], p: i64, kind: i64, data: const u8[:]) -> bool {
     if kind == 0 { return true; }
     if kind == 1 { return little(s, p) == digest_crc::checksum(data); }
@@ -18,12 +18,12 @@ fn check_data(s: const u8[:], p: i64, kind: i64, data: const u8[:]) -> bool {
     }
     let hash = digest_sha2::sha256(data); return hash[..] == s[p..p + 32];
 }
-fn vli(s: const u8[:], p: i64&, end: i64) -> i64 {
+inline fn vli(s: const u8[:], p: i64&, end: i64) -> i64 {
     var value = 0; for i in 9 { if p >= end { return -1; } let b = s[p] as i64; p += 1;
         if i > 0 && b == 0 { return -1; } value |= (b & 127) << (7 * i); if b < 128 { return value; } }
     return -1;
 }
-fn padding(s: const u8[:], p: i64&) -> bool { while p % 4 != 0 { if p >= s.len || s[p] != 0 { return false; } p += 1; } return true; }
+inline fn padding(s: const u8[:], p: i64&) -> bool { while p % 4 != 0 { if p >= s.len || s[p] != 0 { return false; } p += 1; } return true; }
 fn unpack(s: const u8[:], p: i64&, kind: i64, limit: i64, buf: u8[>..]&, window: i64&, unpadded: i64&) -> i64 {
     let start = p; let header = ((s[p] as i64) + 1) * 4; if header > s.len - p { return 5; }
     let end = p + header - 4; if !crc(s, p, end) { return 4; }

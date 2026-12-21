@@ -1,18 +1,18 @@
 namespace lzma;
 import std;
 struct Decoder { range: i64 = 4294967295, code: i64 = 0, pos: i64 = 0, bad: bool = false, state: i64 = 0, rep: i64[4] = [1; 4], lc: i64 = 0, lp: i64 = 0, pb: i64 = 0, prob: i64[14148] = [1024; 14148] }
-fn normalize(s: const u8[:], d: Decoder&) {
+inline fn normalize(s: const u8[:], d: Decoder&) {
     if d.range < 16777216 {
         if d.pos >= s.len { d.bad = true; return; }
         d.range <<= 8; d.code = (d.code << 8) | s[d.pos]; d.pos += 1;
     }
 }
-fn bit(s: const u8[:], d: Decoder&, index: i64) -> i64 {
+inline fn bit(s: const u8[:], d: Decoder&, index: i64) -> i64 {
     normalize(s, d); let pr = d.prob[index]; let bound = (d.range >> 11) * pr;
     if d.code < bound { d.range = bound; d.prob[index] += ((2048 - pr) >> 5); return 0; }
     d.range -= bound; d.code -= bound; d.prob[index] -= pr >> 5; return 1;
 }
-fn tree(s: const u8[:], d: Decoder&, base: i64, n: i64, reverse: bool) -> i64 {
+inline fn tree(s: const u8[:], d: Decoder&, base: i64, n: i64, reverse: bool) -> i64 {
     var x = 1; var value = 0; for j in n { let b = bit(s, d, base + x); x = 2 * x + b; value |= b << j; }
     return if reverse { value } else { x - (1 << n) };
 }
@@ -21,7 +21,7 @@ fn length(s: const u8[:], d: Decoder&, base: i64, ps: i64) -> i64 {
     if bit(s, d, base + 1) == 0 { return 10 + tree(s, d, base + 130 + 8 * ps, 3, false); }
     return 18 + tree(s, d, base + 258, 8, false);
 }
-fn distance(s: const u8[:], d: Decoder&, n: i64) -> i64 {
+inline fn distance(s: const u8[:], d: Decoder&, n: i64) -> i64 {
     let slot = tree(s, d, 1460 + 64 * min(n - 2, 3), 6, false); if slot < 4 { return slot + 1; }
     let bits = (slot >> 1) - 1; var v = 2 + (slot & 1);
     if slot < 14 { v <<= bits; return v + 1 + tree(s, d, 1716 + v - slot - 1, bits, true); }
