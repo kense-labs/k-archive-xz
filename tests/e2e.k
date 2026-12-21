@@ -25,5 +25,11 @@ fn main() {
     assert(archive_xz::decompress_file(rep_xz, 1024, 4, rep_out, rep_b, rep_p) == 0 && rep_out.len == 572);
     var vpos = 0;
     assert(archive_xz::vli("\x80\x81\x81\x81\x81\x81\x81\x81\x81", vpos, 9) == -1);
+    assert(archive_xz::is_xz(empty) && !archive_xz::is_xz("notxz"));
+    var xz_enc = str(""); var xz_dec = str("");
+    assert(archive_xz::compress_uncompressed("", xz_enc) == 0 && archive_xz::is_xz(xz_enc));
+    assert(archive_xz::decompress(xz_enc, 64, xz_dec) == 0 && xz_dec.len == 0);
+    assert(archive_xz::compress_uncompressed("hello xz roundtrip!", xz_enc) == 0);
+    assert(archive_xz::decompress(xz_enc, 64, xz_dec) == 0 && xz_dec[..] == "hello xz roundtrip!");
     print("E2E OK");
 }

@@ -23,4 +23,8 @@ fn main() {
         let ok = if valid { m.len == 1 && m[0].after == 360 && data[..] == want[..] } else { m.len == 0 && data.len == 0 && off <= cut };
         law(k, valid, rc == 0, ok); k += 1;
     } }
+    var rt_enc = str(""); var rt_dec = str("");
+    let rt_rc = archive_xz::compress_uncompressed("xz-roundtrip", rt_enc);
+    let rt_drc = archive_xz::decompress(rt_enc, 64, rt_dec);
+    law(k, true, rt_rc == 0 && rt_drc == 0, archive_xz::is_xz(rt_enc) && rt_dec[..] == "xz-roundtrip"); k += 1;
 }

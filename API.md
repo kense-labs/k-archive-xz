@@ -4,6 +4,10 @@
 
 ```text
 decompress_file(input, options) -> Result
+decompress(input, limit, out) -> Result
+compress_uncompressed(data, out) -> Result
+decompress_named(name, input, options) -> Result
+is_xz(input) -> bool
 xz_diagnostic(error) -> Diagnostic
 ```
 

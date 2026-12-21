@@ -76,7 +76,87 @@ fn decompress_file(s: const u8[:], limit: i64, max_blocks: i64, out: u8[>..]&, b
     out.append(all); blocks.append(pending); return 0;
 }
 fn decompress_named(name: const u8[:], s: const u8[:], limit: i64, max_blocks: i64, out: u8[>..]&, blocks: Block[>..]&, p: i64&) -> i64 {
-    p = 0; if name.len == 0 || contains(name, 0) || contains(name, 92) || contains(name, 58) { return 9; }
-    for part in split(name, 47) { if part.len == 0 || part == "." || part == ".." { return 9; } }
+    p = 0; if name.len == 0 { return 9; }
+    var seg = 0;
+    for i in name.len {
+        let c = name[i];
+        if c == 0 || c == 92 || c == 58 { return 9; }
+        if c == 47 {
+            if seg == 0 || (seg == 1 && name[i - 1] == 46) || (seg == 2 && name[i - 2] == 46 && name[i - 1] == 46) { return 9; }
+            seg = 0;
+        } else { seg += 1; }
+    }
+    if seg == 0 || (seg == 1 && name[name.len - 1] == 46) || (seg == 2 && name[name.len - 2] == 46 && name[name.len - 1] == 46) { return 9; }
     return decompress_file(s, limit, max_blocks, out, blocks, p);
+}
+inline fn is_xz(s: const u8[:]) -> bool {
+    return s.len >= 6 && s[0] == 253 && s[1] == 55 && s[2] == 122 && s[3] == 88 && s[4] == 90 && s[5] == 0;
+}
+fn decompress(s: const u8[:], limit: i64, out: u8[>..]&) -> i64 {
+    var blocks: Block[>..] = []; var p = 0;
+    return decompress_file(s, limit, 1024, out, blocks, p);
+}
+inline fn push_le32(out: u8[>..]&, v: u32) {
+    out.push((v & 255) as! u8); out.push(((v >> 8) & 255) as! u8);
+    out.push(((v >> 16) & 255) as! u8); out.push(((v >> 24) & 255) as! u8);
+}
+inline fn push_vli(out: u8[>..]&, val: i64) {
+    var v = val;
+    while v >= 128 { out.push(((v & 127) | 128) as! u8); v >>= 7; }
+    out.push(v as! u8);
+}
+fn compress_uncompressed(data: const u8[:], out: u8[>..]&) -> i64 {
+    out.clear();
+    // Stream header: magic(6) + flags(0x00, 0x01 = CRC32) + CRC32(flags)
+    out.append("\xfd\x37\x7a\x58\x5a\x00\x00\x01");
+    push_le32(out, digest_crc::checksum(out[6..8]));
+    var unpadded: i64 = 0;
+    if data.len > 0 {
+        let blk_start = out.len;
+        // Block header (12 bytes): size_enc=2 (12 bytes), flags=0x00 (1 filter), id=0x21 (LZMA2), props_len=1, prop=0x00 (4 KiB dict), 2 pad bytes, CRC32
+        out.append("\x02\x00\x21\x01\x00\x00\x00\x00");
+        push_le32(out, digest_crc::checksum(out[blk_start..blk_start + 8]));
+        var pos: i64 = 0;
+        var first = true;
+        while pos < data.len {
+            let chunk = min(data.len - pos, 65536);
+            out.push(if first { 1 as u8 } else { 2 as u8 });
+            let n1 = chunk - 1;
+            out.push(((n1 >> 8) & 255) as! u8);
+            out.push((n1 & 255) as! u8);
+            out.append(data[pos..pos + chunk]);
+            pos += chunk;
+            first = false;
+        }
+        out.push(0); // LZMA2 end marker
+        unpadded = (out.len - blk_start) + 4;
+        while out.len % 4 != 0 { out.push(0); }
+        push_le32(out, digest_crc::checksum(data));
+    }
+    // Index
+    let idx_start = out.len;
+    out.push(0); // index indicator
+    if data.len > 0 {
+        push_vli(out, 1);
+        push_vli(out, unpadded);
+        push_vli(out, data.len);
+    } else {
+        push_vli(out, 0);
+    }
+    while out.len % 4 != 0 { out.push(0); }
+    let idx_crc = digest_crc::checksum(out[idx_start..out.len]);
+    push_le32(out, idx_crc);
+    let backward = ((out.len - idx_start) / 4 - 1) as u32;
+    // Stream footer: CRC32(backward + flags) + backward(4) + flags(0x00, 0x01) + "YZ"
+    var ftr: u8[6] = [
+        (backward & 255) as! u8,
+        ((backward >> 8) & 255) as! u8,
+        ((backward >> 16) & 255) as! u8,
+        ((backward >> 24) & 255) as! u8,
+        0, 1
+    ];
+    push_le32(out, digest_crc::checksum(ftr[..]));
+    out.append(ftr[..]);
+    out.append("YZ");
+    return 0;
 }

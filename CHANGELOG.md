@@ -2,6 +2,17 @@
 
 All notable changes to `k-archive-xz` follow [SemVer 2.0.0](https://semver.org/) and the K ecosystem versioning policy.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+- `is_xz(src)` magic header predicate.
+- `decompress(src, limit, out)` one-shot convenience decoder.
+- `compress_uncompressed(data, out)` to encode arbitrary payloads as valid CRC32-checked XZ streams.
+
+### Performance
+- Replaced `split()` allocation in `decompress_named()` path validation with a single-pass zero-allocation loop.
+- Changed `Decoder.prob` default initializer to zero-fill since LZMA2 compressed chunks always reset probabilities to 1024 on `tag >= 160`.
+
 ## [0.2.2] - 2026-12-21
 
 ### Performance & Verification

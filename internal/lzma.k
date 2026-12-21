@@ -1,6 +1,6 @@
 namespace lzma;
 import std;
-struct Decoder { range: i64 = 4294967295, code: i64 = 0, pos: i64 = 0, bad: bool = false, state: i64 = 0, rep: i64[4] = [1; 4], lc: i64 = 0, lp: i64 = 0, pb: i64 = 0, prob: i64[14148] = [1024; 14148] }
+struct Decoder { range: i64 = 4294967295, code: i64 = 0, pos: i64 = 0, bad: bool = false, state: i64 = 0, rep: i64[4] = [1; 4], lc: i64 = 0, lp: i64 = 0, pb: i64 = 0, prob: i64[14148] = [0; 14148] }
 inline fn normalize(s: const u8[:], d: Decoder&) {
     if d.range < 16777216 {
         if d.pos >= s.len { d.bad = true; return; }
