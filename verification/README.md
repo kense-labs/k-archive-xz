@@ -1,19 +1,19 @@
 # 有限域契约验证
 
-- 实现提交 `6e1d1ac8b2cacda81da5ca1f6f7c54fa60208ecc`，工具 `k v0.8.5 (runtime 05df1a2ae2ee)`
+- 实现提交 `470af9ec31f29fd6dfaf969cc70482a3f7553dd8`，工具 `k v0.8.5 (runtime 05df1a2ae2ee)`
 - [端到端程序](../tests/e2e.k) 通过。验证范围为按 https://tukaani.org/xz/xz-file-format.txt 解码串联 XZ 流，支持 LZMA2、Delta、无校验、CRC32、CRC64 和 SHA-256。逐块核对长度、填充、索引与页脚，限制累计输出和块数。具名入口拒绝路径越界。仅在内存操作，不支持 BCJ 指令过滤器、外部字典与分段输入。
-- [独立判据及枚举](model.k) 生成 370 个观察值，期望为真的有 25 个，为假的有 345 个。
+- [独立判据及枚举](model.k) 生成 371 个观察值，期望为真的有 26 个，为假的有 345 个。
 - 输入边界为系统 xz 生成 0–11 字节载荷，交叉三档限额和六类正常与损坏状态，再以压缩样本所有前缀交叉两档输出额度。端到端另测 128 KiB 双块、Delta、流拼接、空文件、块头损坏、非法压缩数据、路径越界及独立重放。
-- 契约文件 SHA-256 为 `87eb4ed0323db64f7f36dbb714139b1c6bcddc6dffac6f0e6187fa62784bd334`。
+- 契约文件 SHA-256 为 `ba7a90024b4d6f8f65da9b5c42df3cf4876c0481ae486316278d189913b50293`。
 
 ## 结果
 
 ```text
-states: 739 generated, 370 distinct, 0 left on queue, depth 2
-actions (times enabled): Done=369 Evaluate=369
-VERDICT: PASS
 states: 741 generated, 371 distinct, 0 left on queue, depth 2
 actions (times enabled): Done=370 Evaluate=370
+VERDICT: PASS
+states: 743 generated, 372 distinct, 0 left on queue, depth 2
+actions (times enabled): Done=371 Evaluate=371
 VERDICT: PASS
 ```
 
