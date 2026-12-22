@@ -1,1 +1,15 @@
-{"scope":"按 https://tukaani.org/xz/xz-file-format.txt 解码串联 XZ 流，支持 LZMA2、Delta、无校验、CRC32、CRC64 和 SHA-256。逐块核对长度、填充、索引与页脚，限制累计输出和块数。具名入口拒绝路径越界。仅在内存操作，不支持 BCJ 指令过滤器、外部字典与分段输入。","domain":"系统 xz 生成 0–11 字节载荷，交叉三档限额和六类正常与损坏状态，再以压缩样本所有前缀交叉两档输出额度。端到端另测 128 KiB 双块、Delta、流拼接、空文件、块头损坏、非法压缩数据、路径越界及独立重放。","mutant":["pending.len >= max_blocks","pending.len + 1 >= max_blocks"]}
+{
+  "scope": "按 https://tukaani.org/xz/xz-file-format.txt 解码串联 XZ 流，支持 LZMA2、Delta、无校验、CRC32、CRC64 和 SHA-256。逐块核对长度、填充、索引与页脚，限制累计输出和块数。具名入口拒绝路径越界。仅在内存操作，不支持 BCJ 指令过滤器、外部字典与分段输入。",
+  "domain": "系统 xz 生成 0–11 字节载荷，交叉三档限额和六类正常与损坏状态，再以压缩样本所有前缀交叉两档输出额度。端到端另测 128 KiB 双块、Delta、流拼接、空文件、块头损坏、非法压缩数据、路径越界及独立重放。",
+  "mutant": [
+    "pending.len >= max_blocks",
+    "pending.len + 1 >= max_blocks"
+  ],
+  "verifiedBounds": {
+    "full": 371,
+    "prefix": 370,
+    "previousFull": 370,
+    "previousSource": "6e1d1ac8b2cacda81da5ca1f6f7c54fa60208ecc",
+    "preservedRowsSha256": "0af2d55f0cfaa0b3187afd404975da30cddc9d70e96087ed62c52fbfe12e6ce7"
+  }
+}
